@@ -15,6 +15,7 @@ function encrypt(obj, secret) {
 
 const src = JSON.parse(readFileSync('characters.source.json', 'utf8'));
 const seen = new Set();
+if (src.adminPassphrase) seen.add(norm(src.adminPassphrase));
 for (const ch of src.characters) {
   const p = norm(ch.passphrase);
   if (seen.has(p)) throw new Error(`Duplicate passphrase for ${ch.name}`);
@@ -22,6 +23,7 @@ for (const ch of src.characters) {
 }
 const out = {
   title: src.title, intro: src.intro, iter: ITER,
+  admin: src.adminPassphrase ? encrypt(src.characters, src.adminPassphrase) : null,
   characters: src.characters.map(ch => {
     if (ch.passphrase.trim().split(/\s+/).length < 3) console.warn(`Weak passphrase for ${ch.name}: use 3+ words.`);
     return {

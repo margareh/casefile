@@ -51,7 +51,14 @@ async function login(id, pass) {
   for (const c of (id ? D.characters.filter(c => c.id === id) : D.characters)) {
     try { base = await dec(c.base, pass); ch = c; break; } catch {}
   }
-  if (!ch) return false;
+  if (!ch) {
+    if (id || !D.admin) return false;
+    try {
+      me = {admin: true, all: await dec(D.admin, pass), pass};
+      try { sessionStorage.setItem('mm:session', JSON.stringify({id: null, pass})); } catch {}
+      return true;
+    } catch { return false; }
+  }
   me = {...ch, pass, base};
   st = Object.assign({notes:{}, codes:[], done:{}, jail:{}}, readStore(ch.id));
   try { sessionStorage.setItem('mm:session', JSON.stringify({id: ch.id, pass})); } catch {}
@@ -61,6 +68,7 @@ function logout() { me = null; try { sessionStorage.removeItem('mm:session'); } 
 
 function render() {
   if (!me) return renderLogin();
+  if (me.admin) return renderAdmin();
   const others = D.characters.filter(c => c.id !== me.id);
   const rounds = me.base.rounds.map((clues, i) =>
     // `<div class="card"><h3>Round ${i+1}</h3><p>Locked</p></div>`).join('');
@@ -88,6 +96,22 @@ function render() {
       <h2>Secrets and clues</h2>${rounds}</div>`
     : `<div class="stack"><p class="dim">Notes and dungeon check marks stay on this device and are never shared.</p>${cast}
       <div class="row"><button class="ghost" data-act="copy">Copy all notes</button><span class="dim" id="copied"></span></div></div>`}`;
+}
+
+function renderAdmin() {
+  const list = (title, items) => items && items.length
+    ? `<h3>${title}</h3><ul>${ul(items)}</ul>`
+    : '';
+  const ul = a => a && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="dim">None</p>';
+  $('#app').innerHTML = `<div class="bar"><span class="dim">${esc(D.title)} · Host view</span><button class="ghost" data-act="logout">Log out</button></div>` +
+    me.all.map(c => `<section class="card" style="margin-top:1rem">
+      <div class="who">${avatar(c)}<div><h2 style="margin:0">${esc(c.name)}</h2><p class="dim">Passphrase: ${esc(c.passphrase)}</p></div></div>
+      <p>${esc(c.description)}</p>
+      <h2>Hidden skill</h2>${ul(c.skills)}
+      <h2>Friends and foes</h2>${list('Friends', c.friends)}${list('Foes', c.foes)}
+      <h2>Side quest</h2>${ul(c.sideQuests)}
+      <h2>Secrets and clues</h2>${(c.rounds || []).map((r, i) => `<h3>Round ${i + 1}</h3>${ul([].concat(r))}`).join('')}
+    </section>`).join('');
 }
 
 function renderLogin() {
