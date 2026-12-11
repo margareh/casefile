@@ -22,13 +22,13 @@ for (const ch of src.characters) {
   seen.add(p);
 }
 const out = {
-  title: src.title, intro: src.intro, iter: ITER,
+  title: src.title, intro: src.intro, iter: ITER, revealAt: src.revealAt,
   admin: src.adminPassphrase ? encrypt(src.characters, src.adminPassphrase) : null,
   characters: src.characters.map(ch => {
     if (ch.passphrase.trim().split(/\s+/).length < 3) console.warn(`Weak passphrase for ${ch.name}: use 3+ words.`);
     return {
       id: ch.id, name: ch.name, description: ch.description, image: ch.image || null,
-      base: encrypt({ skills: ch.skills, friends: ch.friends, foes: ch.foes, sideQuests: ch.sideQuests, rounds: ch.rounds.map(r => [].concat(r)) }, ch.passphrase)
+      base: encrypt({ role: ch.role, skills: ch.skills, friends: ch.friends, foes: ch.foes, sideQuests: ch.sideQuests, rounds: ch.rounds.map(r => [].concat(r)) }, ch.passphrase)
     };
   })
 };

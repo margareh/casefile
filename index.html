@@ -35,6 +35,7 @@ let D, me = null, st = null, tab = 'me';
 const nameOf = id => D.characters.find(c => c.id === id).name;
 const initials = n => n.replace(/^(Dr|Mr|Mrs|Ms|Madame|Colonel|Sir|Lady)\.?\s+/i, '').split(' ').map(w => w[0]).join('').slice(0, 2);
 const avatar = (c, lg, jailed) => `<span class="avatar${lg ? ' lg' : ''}${jailed ? ' jailed' : ''}">${esc(initials(c.name))}${c.image ? `<img src="${esc(c.image)}" alt="" onerror="this.remove()">` : ''}</span>`;
+const roleOpen = () => Date.now() >= new Date(D.revealAt).getTime();
 
 async function dec(blob, secret) {
   const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(norm(secret)), 'PBKDF2', false, ['deriveKey']);
@@ -73,6 +74,9 @@ function render() {
   const rounds = me.base.rounds.map((clues, i) =>
     // `<div class="card"><h3>Round ${i+1}</h3><p>Locked</p></div>`).join('');
     `<div class="card"><h3>Round ${i+1}</h3><ul>${clues.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`).join('');
+  const roleHtml = !me.base.role ? '' : '<h2>Your role</h2>' + (st.roleShown ? `<div class="card"><h3 style="text-transform:capitalize">${esc(me.base.role)}</h3></div>`
+    : `<button id="roleBtn" data-act="role" ${roleOpen() ? '' : 'disabled'}>Reveal my role</button>
+       <p class="dim" id="roleNote">${roleOpen() ? '' : 'Available at ' + new Date(D.revealAt).toLocaleTimeString('en-US', {timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit', timeZoneName: 'short'})}</p>`);
   const quests = me.base.sideQuests.map((q, i) =>
     `<li style="list-style:none"><label class="chk"><input type="checkbox" data-quest="${i}" ${st.done[i] ? 'checked' : ''}><span class="${st.done[i] ? 'done' : ''}">${esc(q)}</span></label></li>`).join('');
     const nr = me.base.rounds.length;
@@ -90,6 +94,7 @@ function render() {
       <button role="tab" aria-selected="${tab==='cast'}" data-tab="cast">Cast and notes</button></div>
     ${tab === 'me' ? `<div class="stack">
       <div class="who">${avatar(me, true)}<div><h1>${esc(me.name)}</h1><p>${esc(me.description)}</p></div></div>
+      ${roleHtml}
       <h2>Hidden skill</h2><ul>${me.base.skills.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
       <h2>Friends and foes</h2>${list('Friends', me.base.friends)}${list('Foes', me.base.foes)}
       <h2>Side quest</h2><ul style="padding:0">${quests}</ul>
@@ -107,6 +112,7 @@ function renderAdmin() {
     me.all.map(c => `<section class="card" style="margin-top:1rem">
       <div class="who">${avatar(c)}<div><h2 style="margin:0">${esc(c.name)}</h2><p class="dim">Passphrase: ${esc(c.passphrase)}</p></div></div>
       <p>${esc(c.description)}</p>
+      <h2>Role</h2><p>${esc(c.role || 'not set')}</p>
       <h2>Hidden skill</h2>${ul(c.skills)}
       <h2>Friends and foes</h2>${list('Friends', c.friends)}${list('Foes', c.foes)}
       <h2>Side quest</h2>${ul(c.sideQuests)}
@@ -133,6 +139,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-act]'); if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; render(); }
+  else if (t.dataset.act === 'role') { if (roleOpen()) { st.roleShown = true; save(); render(); } }
   else if (t.dataset.act === 'logout') logout();
   else if (t.dataset.act === 'rules') $('#rules').showModal();
   else if (t.dataset.act === 'copy') {
@@ -153,6 +160,11 @@ document.addEventListener('change', e => {
 });
 closeBtn.addEventListener('click', () => $('#rules').close());
 $('#rules').addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+setInterval(() => {
+  const b = $('#roleBtn');
+  if (b && b.disabled && roleOpen()) { b.disabled = false; const n = $('#roleNote'); if (n) n.textContent = ''; }
+}, 5000);
 
 (async () => {
   if (!window.crypto || !crypto.subtle) { $('#app').innerHTML = '<p>This page needs a secure connection. Open it over https:// or on localhost.</p>'; return; }

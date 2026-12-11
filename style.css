@@ -21,6 +21,7 @@ textarea{min-height:5.5rem;resize:vertical;margin-top:.5rem}
 button{background:var(--brass);color:#1a1405;border:0;border-radius:4px;padding:.6rem 1rem;font-weight:600;cursor:pointer}
 button.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
 :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+button:disabled{opacity:.5;cursor:not-allowed}
 
 /* Layout helpers */
 .row{display:flex;gap:.6rem;align-items:center}.row>*:first-child{flex:1}
